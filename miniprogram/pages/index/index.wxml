@@ -1,0 +1,36 @@
+<view class="container">
+  <movable-area scale-area class="map-area">
+    <movable-view 
+      class="map-view" 
+      direction="all" 
+      out-of-bounds="false" 
+      inertia="true"
+      scale="true" 
+      scale-min="{{minScale}}" 
+      scale-max="{{maxScale}}" 
+      scale-value="{{scaleValue}}"
+      x="{{mapX}}" 
+      y="{{mapY}}" 
+      bindscale="onScale"
+      bindchange="onChange"
+      style="width: {{imgWidth}}px; height: {{imgHeight}}px;"
+    >
+      <image 
+        class="map-image" 
+        src="{{mapUrl}}" 
+        mode="scaleToFill" 
+        bindload="onMapLoad"
+        bindlongpress="onMapLongPress"
+      ></image>
+
+      <view 
+        wx:if="{{isUserInMap}}"
+        class="user-marker" 
+        style="left: {{userMapX}}px; top: {{userMapY}}px; transform: translate(-50%, -50%) scale({{1 / currentScale}});"
+      >
+        <view class="pulse"></view>
+      </view>
+      
+    </movable-view>
+  </movable-area>
+</view>
