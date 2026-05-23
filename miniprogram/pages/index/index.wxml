@@ -26,6 +26,8 @@
         wx:key="_id"
         class="custom-marker"
         style="left: {{item.mapX}}px; top: {{item.mapY}}px; transform: translate(-50%, -100%) scale({{1 / currentScale}});"
+        bindtap="onMarkerClick"
+        data-marker="{{item}}"
       >
         <image class="marker-icon" src="/images/{{item.type === 'tree' ? 'tree.png' : 'god.png'}}"></image>
       </view>

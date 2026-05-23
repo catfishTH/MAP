@@ -69,7 +69,6 @@ Page({
     // 实时空间感知
     nearMarker: null,
     showReconnectBtn: false, // 显式控制续缘按钮的显隐
-    locationTimer: null, // 轮询定位定时器句柄
   },
 
   onLoad() {
@@ -87,29 +86,71 @@ Page({
   },
 
   onShow() {
-    // 展卷时：先立刻执行一次探测，避免让用户干等3秒
-    this.checkNearbyMarkers();
-    // 开启 3000ms (3秒) 一次的轮询
-    const timer = setInterval(() => {
-      this.checkNearbyMarkers();
-    }, 3000);
-    this.setData({ locationTimer: timer });
+    // 每次展卷（页面回到前台或选完照片返回）时，仅恢复定位罗盘监听
+    this.startLocationTracking();
   },
 
   onHide() {
-    // 合卷进入后台时：必须销毁定时器，防止严重耗电与内存泄漏
-    if (this.data.locationTimer) {
-      clearInterval(this.data.locationTimer);
-      this.setData({ locationTimer: null });
-      console.log('⏸️ 页面隐藏，定位轮询已暂歇');
-    }
+    // 合卷（页面隐藏）时，暂歇罗盘以节省电量
+    this.stopLocationTracking();
   },
 
   onUnload() {
-    // 页面卸载时：必须彻底清理定时器
-    if (this.data.locationTimer) {
-      clearInterval(this.data.locationTimer);
+    // 彻底退出时清理监听
+    this.stopLocationTracking();
+  },
+
+  // 获取用户真实位置
+  getUserLocation() {
+    wx.getLocation({
+      type: 'gcj02',
+      success: (res) => {
+        const { latitude, longitude } = res;
+        this.setData({ userLat: latitude, userLon: longitude });
+        console.log(`📍 成功获取设备GPS: 经度 ${longitude}, 纬度 ${latitude}`);
+        setTimeout(() => {
+          if (this.data.imgWidth > 0) {
+            this.setData({
+              isUserInMap: true,
+              userMapX: this.data.imgWidth * 0.5,
+              userMapY: this.data.imgHeight * 0.6
+            });
+          }
+        }, 1000);
+      },
+      fail: (err) => {
+        console.error("❌ 获取定位失败:", err);
+        wx.showToast({ title: '定位获取失败', icon: 'none' });
+      }
+    });
+  },
+
+  // 开启前台持续定位
+  startLocationTracking() {
+    wx.startLocationUpdate({
+      type: 'wgs84',
+      success: () => {
+        console.log("📍 风物罗盘已开启，感知方位中...");
+        wx.onLocationChange(this.boundLocationChange);
+      },
+      fail: (err) => {
+        console.error("感知方位失败", err);
+        wx.showToast({
+          title: '未能感知你的方位，请确信已允准指引',
+          icon: 'none',
+          duration: 3000
+        });
+      }
+    });
+  },
+
+  // 停止定位与卸载监听
+  stopLocationTracking() {
+    if (this.boundLocationChange) {
+      wx.offLocationChange(this.boundLocationChange);
     }
+    wx.stopLocationUpdate();
+    console.log("⏸️ 风物罗盘已暂歇");
   },
 
   // 坐标补偿函数：修正真实 GPS 与地图图片的固定偏差
@@ -120,56 +161,65 @@ Page({
     };
   },
 
-  // 核心轮询函数：获取定位并探测周围风物
-  checkNearbyMarkers() {
-    wx.getLocation({
-      type: 'gcj02',
-      success: (res) => {
-        const { latitude, longitude } = res;
+  // 实时定位回调 (植入详细探针版)
+  handleLocationChange(res) {
+    const { latitude, longitude } = res;
 
-        // 1. 偏差补偿与基础映射更新
-        const correctedPos = this.applyLocationOffset ? this.applyLocationOffset(latitude, longitude) : { lat: latitude, lon: longitude };
-        const currentLat = parseFloat(correctedPos.lat);
-        const currentLon = parseFloat(correctedPos.lon);
+    // 1. 获取并修正定位 (若无 applyLocationOffset 函数，则直接使用原值)
+    const correctedPos = this.applyLocationOffset ? this.applyLocationOffset(latitude, longitude) : { lat: latitude, lon: longitude };
+    const currentLat = parseFloat(correctedPos.lat);
+    const currentLon = parseFloat(correctedPos.lon);
 
-        this.setData({ userLat: currentLat, userLon: currentLon });
-        this.convertLocationToMapXY(currentLat, currentLon);
+    // 2. 更新基础定位与地图映射
+    this.setData({ userLat: currentLat, userLon: currentLon });
+    this.convertLocationToMapXY(currentLat, currentLon);
 
-        // 2. 测距与探针
-        const markers = this.data.markerList;
-        if (!markers || markers.length === 0) return;
+    // ================= 核心：位置感知与续缘逻辑 =================
 
-        let foundNearMarker = null;
-        let minDistance = 50;
+    // 防御 1：数据判空
+    const markers = this.data.markerList;
+    if (!markers || markers.length === 0) {
+      return;
+    }
 
-        for (let i = 0; i < markers.length; i++) {
-          let item = markers[i];
-          if (item.lat !== undefined && item.lon !== undefined) {
-            let mLat = parseFloat(item.lat);
-            let mLon = parseFloat(item.lon);
-            let distance = this.getDistance(currentLat, currentLon, mLat, mLon);
+    let foundNearMarker = null;
 
-            console.log(`[轮询定位中] 距离最近标记 ${item._id}: ${distance.toFixed(2)} 米`);
+    // 遍历比对距离
+    for (let i = 0; i < markers.length; i++) {
+      let item = markers[i];
 
-            if (distance < minDistance) {
-              minDistance = distance;
-              foundNearMarker = item;
-              break;
-            }
-          }
+      // 防御 2：核对数据库字段名
+      if (item.lat !== undefined && item.lon !== undefined) {
+        let mLat = parseFloat(item.lat);
+        let mLon = parseFloat(item.lon);
+
+        let distance = this.getDistance(currentLat, currentLon, mLat, mLon);
+
+        // 【核心探针】：打印极其详细的比对日志
+        console.log(`[测距探针] 正在比对标记: ${item._id} | 我的坐标: ${currentLat}, ${currentLon} | 标记坐标: ${mLat}, ${mLon} | 计算距离: ${distance.toFixed(2)} 米`);
+
+        // 判断：如果距离小于 50 米
+        if (distance < 50) {
+          foundNearMarker = item;
+          break; // 只要找到一个在 50 米内的，立刻中断循环
         }
-
-        // 3. 状态更新（续缘按钮显隐）
-        if (foundNearMarker) {
-          this.setData({ showReconnectBtn: true, nearMarker: foundNearMarker });
-        } else {
-          this.setData({ showReconnectBtn: false, nearMarker: null });
-        }
-      },
-      fail: (err) => {
-        console.error('[轮询定位失败] 无法获取当前位置', err);
       }
-    });
+    }
+
+    // 3. 状态更新与重置机制
+    if (foundNearMarker) {
+      // 进入 50 米内，立刻显示续缘按钮并绑定该标记数据
+      this.setData({
+        showReconnectBtn: true,
+        nearMarker: foundNearMarker
+      });
+    } else {
+      // 周围 50 米内无标记，务必将状态重置隐藏
+      this.setData({
+        showReconnectBtn: false,
+        nearMarker: null
+      });
+    }
   },
 
   // 将真实 GPS 经纬度映射到图片的像素坐标
@@ -344,15 +394,14 @@ Page({
     }, 800);
   },
 
-  // 点击"续缘"：唤起"风物留白"极简记录卡
-  onReconnect() {
-    const { nearMarker } = this.data;
-    if (nearMarker) {
-      this.setData({
-        currentDetail: nearMarker,
-        showDetailModal: true
-      });
-    }
+  // ===== 查看标记详情 =====
+  onMarkerClick(e) {
+    const markerData = e.currentTarget.dataset.marker;
+    this.setData({ currentDetail: markerData, showDetailModal: true });
+  },
+
+  previewImage(e) {
+    wx.previewImage({ urls: [e.currentTarget.dataset.url] });
   },
 
   // ===== 第四步：土地回音与追加留言 =====
@@ -445,5 +494,18 @@ Page({
   // 卷首语：展卷入图
   closeGuide() {
     this.setData({ showGuideModal: false });
+  },
+
+  // --- 以下为纯外挂功能：点击唤出详情面板 ---
+
+  // 恢复：点击地图标记直接唤出对应的详情/留白面板
+  onMarkerClick(e) {
+    const marker = e.currentTarget.dataset.marker;
+    if (marker) {
+      this.setData({
+        currentDetail: marker,
+        showDetailModal: true
+      });
+    }
   },
 });
