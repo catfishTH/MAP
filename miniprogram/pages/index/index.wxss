@@ -25,4 +25,111 @@ page {
   width: 100%;
   height: 100%;
   display: block; /* 消除图片下方的默认微小间隙 */
+}/* 之前的样式保留... */
+
+/* 定位光圈基础样式 */
+.user-marker {
+  position: absolute;
+  width: 24px;   /* 绝对固定大小 24x24 */
+  height: 24px;
+  background-color: rgba(26, 173, 25, 0.8);
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  z-index: 100;  /* 确保在地图上方 */
+  pointer-events: none; /* 让点击穿透标记，不影响地图长按 */
 }
+
+/* 呼吸灯波纹效果 */
+.pulse {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(26, 173, 25, 0.4);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: pulsing 2s infinite ease-out;
+}
+
+@keyframes pulsing {
+  0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(2.5); opacity: 0; }
+}/* ...保留之前的样式... */
+
+/* --- 标记点样式 --- */
+.custom-marker {
+  position: absolute;
+  width: 32px;    /* 绝对视觉大小锁定 */
+  height: 32px;
+  /* 重点：将变换中心设置在底部中间，这样放大缩小时，图钉的尖端死死咬住经纬度坐标 */
+  transform-origin: bottom center; 
+  z-index: 10;
+}
+.marker-icon {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* --- 弹窗与表单通用样式 --- */
+.overlay {
+  position: fixed;
+  top: 0; left: 0; width: 100vw; height: 100vh;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+}
+.modal-box {
+  width: 80%;
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  box-sizing: border-box;
+}
+.modal-title {
+  font-size: 18px;
+  font-weight: bold;
+  text-align: center;
+  margin-bottom: 15px;
+}
+.radio-group {
+  display: flex;
+  justify-content: space-around;
+  margin-bottom: 15px;
+}
+.upload-box {
+  width: 100%;
+  height: 150px;
+  background: #f5f5f5;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-bottom: 15px;
+}
+.upload-box image { width: 100%; height: 100%; }
+.upload-placeholder { color: #888; font-size: 14px; }
+.input-field {
+  width: 100%; height: 40px; background: #f9f9f9;
+  border: 1px solid #eee; border-radius: 6px;
+  padding: 0 10px; margin-bottom: 15px; box-sizing: border-box;
+}
+.textarea-field {
+  width: 100%; height: 80px; background: #f9f9f9;
+  border: 1px solid #eee; border-radius: 6px;
+  padding: 10px; margin-bottom: 15px; box-sizing: border-box;
+}
+.btn-group { display: flex; justify-content: space-between; }
+.btn-cancel { width: 45%; background: #f0f0f0; color: #333; }
+.btn-submit { width: 45%; background: #1aad19; color: #fff; }
+.btn-reply { width: 45%; background: #1aad19; color: #fff; }
+
+.detail-photo { width: 100%; height: 200px; border-radius: 8px; margin-bottom: 15px; }
+.detail-info { margin-bottom: 10px; font-size: 14px; display: flex; }
+.info-label { color: #666; width: 70px; flex-shrink: 0; }
+.info-value { color: #333; flex-grow: 1; }
