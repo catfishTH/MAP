@@ -15,7 +15,7 @@
       bindchange="onChange"
       style="width: {{imgWidth}}px; height: {{imgHeight}}px;"
     >
-      <image class="map-image" src="{{mapUrl}}" mode="scaleToFill" bindload="onMapLoad" bindlongpress="onMapLongPress"></image>
+      <image class="map-image" src="{{mapUrl}}" mode="scaleToFill" bindload="onMapLoad"></image>
 
       <view wx:if="{{isUserInMap}}" class="user-marker" style="left: {{userMapX}}px; top: {{userMapY}}px; transform: translate(-50%, -50%) scale({{1 / currentScale}});">
         <view class="pulse"></view>
@@ -26,57 +26,89 @@
         wx:key="_id"
         class="custom-marker"
         style="left: {{item.mapX}}px; top: {{item.mapY}}px; transform: translate(-50%, -100%) scale({{1 / currentScale}});"
-        bindtap="onMarkerClick"
-        data-marker="{{item}}"
       >
-        <image class="marker-icon" src="/images/{{item.type === 'tree' ? 'tree' : 'god'}}.png"></image>
+        <image class="marker-icon" src="/images/{{item.type === 'tree' ? 'tree.png' : 'god.png'}}"></image>
       </view>
 
     </movable-view>
   </movable-area>
 
+  <!-- 悬浮续缘按钮 -->
+  <view class="reconnect-btn" wx:if="{{showReconnectBtn}}" bindtap="onReconnect">
+    <text class="btn-icon">📜</text> 续缘
+  </view>
+
+  <!-- 悬浮驻足按钮 -->
+  <view class="check-in-btn" bindtap="onCheckInBtnClick">
+    <text class="btn-icon"></text> 驻足
+  </view>
+
   <view class="overlay" wx:if="{{showAddModal}}">
-    <view class="modal-box">
-      <view class="modal-title">新增村庄档案</view>
-      
+    <view class="modal-box archive-modal">
+      <view class="modal-title">✦ 驻足纪略</view>
       <radio-group class="radio-group" bindchange="onTypeChange">
-        <label><radio value="tree" checked="{{newMarker.type === 'tree'}}"/> 古树 🌳</label>
-        <label><radio value="god" checked="{{newMarker.type === 'god'}}"/> 土地神 ⛩️</label>
+        <label><radio value="tree" checked="{{newMarker.type === 'tree'}}"/> 耆木 🌲</label>
+        <label><radio value="god" checked="{{newMarker.type === 'god'}}"/> 社神 🏮</label>
       </radio-group>
 
       <view class="upload-box" bindtap="onChoosePhoto">
         <image wx:if="{{newMarker.tempPhotoPath}}" src="{{newMarker.tempPhotoPath}}" mode="aspectFill"></image>
-        <view wx:else class="upload-placeholder">📸 点击拍摄/上传保护牌</view>
+        <view wx:else class="upload-placeholder">📸 在此处，封存风物铭牌</view>
       </view>
 
-      <input class="input-field" placeholder="请输入保护编码" bindinput="onCodeInput" value="{{newMarker.code}}" />
-      <textarea class="textarea-field" placeholder="写下你的打卡留言/情绪..." bindinput="onMessageInput" value="{{newMarker.message}}"></textarea>
+      <input class="input-field" placeholder="写下风物编目" bindinput="onCodeInput" value="{{newMarker.code}}" />
+      <textarea class="textarea-field" placeholder="题此间驻足意象..." bindinput="onMessageInput" value="{{newMarker.message}}"></textarea>
 
       <view class="btn-group">
-        <button class="btn-cancel" bindtap="closeAddModal">取消</button>
-        <button class="btn-submit" bindtap="submitNewMarker" loading="{{isSubmitting}}">提交归档</button>
-      </view>
+        <button class="pixel-btn btn-cancel-archive" bindtap="closeAddModal">搁笔</button>
+        <button class="pixel-btn btn-submit-archive" bindtap="submitNewMarker" loading="{{isSubmitting}}">入档封存</button>
+        </view>
     </view>
   </view>
 
   <view class="overlay" wx:if="{{showDetailModal}}">
-    <view class="modal-box">
-      <view class="modal-title">{{currentDetail.type === 'tree' ? '🌳 古树' : '⛩️ 土地神'}} 档案</view>
+    <view class="minimal-card">
+      <view class="card-title">风物留白</view>
       
-      <image class="detail-photo" src="{{currentDetail.photoUrl}}" mode="aspectFill" bindtap="previewImage" data-url="{{currentDetail.photoUrl}}"></image>
-      
-      <view class="detail-info">
-        <text class="info-label">保护编码：</text>
-        <text class="info-value">{{currentDetail.code || '暂无'}}</text>
-      </view>
-      <view class="detail-info">
-        <text class="info-label">初始留言：</text>
-        <text class="info-value">{{currentDetail.message || '记录者默默打卡，未留只言片语。'}}</text>
+      <view class="input-container">
+        <textarea 
+          class="paper-textarea" 
+          placeholder="在此处，留下你想对这片土地说的话..." 
+          bindinput="onAppendMessageInput" 
+          value="{{appendMessage}}"
+          fixed="true"
+        ></textarea>
       </view>
 
-      <view class="btn-group">
-        <button class="btn-cancel" bindtap="closeDetailModal">关闭</button>
-        <button class="btn-reply">添加新留言</button> 
+      <view class="card-btn-group">
+        <button class="card-btn btn-cancel" bindtap="closeDetailModal">暂避</button>
+        <button class="card-btn btn-save" bindtap="submitAppendMessage" loading="{{isAppending}}">封存念想</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="overlay" wx:if="{{showEchoModal}}">
+    <view class="echo-modal-box">
+      <view class="echo-title">📜 来自前人的结缘回音</view>
+      <view class="echo-content">"{{echoMessage}}"</view>
+      <view class="echo-btn-group">
+        <button class="pixel-btn" bindtap="closeEchoModal">收下回音</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="overlay" wx:if="{{showGuideModal}}" style="z-index: 9999;">
+    <view class="modal-box preface-modal">
+      <view class="preface-title">《岁月南枝 · 卷首语》</view>
+      <view class="preface-content">
+        <text>此图非游览之向导，乃一村之风物纪略。\n</text>
+        <text>图中测绘皆依真实里数，须你亲至这片土地，循迹而行。\n</text>
+        <text>行至耆木与社神跟前，方可落笔，将此刻心音封存于此。\n</text>
+        <text>每一次驻足的留下，皆会唤醒一句前人在此地的低语。\n</text>
+        <text>愿你在这方寸之间，见天地，见古今。</text>
+      </view>
+      <view class="btn-group" style="justify-content: center; margin-top: 20px;">
+        <button class="pixel-btn btn-submit-archive" bindtap="closeGuide" style="width: 60%;">展卷入图</button>
       </view>
     </view>
   </view>

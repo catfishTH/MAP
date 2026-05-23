@@ -24,20 +24,22 @@ page {
 .map-image {
   width: 100%;
   height: 100%;
-  display: block; /* 消除图片下方的默认微小间隙 */
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }/* 之前的样式保留... */
 
 /* 定位光圈基础样式 */
 .user-marker {
   position: absolute;
-  width: 24px;   /* 绝对固定大小 24x24 */
-  height: 24px;
+  width: 12px;
+  height: 12px;
   background-color: rgba(26, 173, 25, 0.8);
-  border: 2px solid #ffffff;
+  border: 1px solid #ffffff;
   border-radius: 50%;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
-  z-index: 100;  /* 确保在地图上方 */
-  pointer-events: none; /* 让点击穿透标记，不影响地图长按 */
+  box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+  z-index: 100;
+  pointer-events: none;
 }
 
 /* 呼吸灯波纹效果 */
@@ -71,6 +73,8 @@ page {
   width: 100%;
   height: 100%;
   display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 /* --- 弹窗与表单通用样式 --- */
@@ -112,7 +116,11 @@ page {
   overflow: hidden;
   margin-bottom: 15px;
 }
-.upload-box image { width: 100%; height: 100%; }
+.upload-box image {
+  width: 100%; height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
 .upload-placeholder { color: #888; font-size: 14px; }
 .input-field {
   width: 100%; height: 40px; background: #f9f9f9;
@@ -125,11 +133,234 @@ page {
   padding: 10px; margin-bottom: 15px; box-sizing: border-box;
 }
 .btn-group { display: flex; justify-content: space-between; }
-.btn-cancel { width: 45%; background: #f0f0f0; color: #333; }
+.btn-cancel { width: 45%; background-color: #d5c4a1; color: #1a2415; }
 .btn-submit { width: 45%; background: #1aad19; color: #fff; }
-.btn-reply { width: 45%; background: #1aad19; color: #fff; }
 
-.detail-photo { width: 100%; height: 200px; border-radius: 8px; margin-bottom: 15px; }
-.detail-info { margin-bottom: 10px; font-size: 14px; display: flex; }
-.info-label { color: #666; width: 70px; flex-shrink: 0; }
-.info-value { color: #333; flex-grow: 1; }
+/* --- 极简留白卡片 --- */
+.minimal-card {
+  width: 80%;
+  background-color: #e8dcc4;
+  box-shadow: 
+    0 0 0 4px #1a2415,
+    inset -4px -4px 0px 0px rgba(0,0,0,0.1);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.card-title {
+  font-size: 18px;
+  color: #1a2415;
+  letter-spacing: 4px;
+  margin-bottom: 20px;
+  font-weight: 500;
+  border-bottom: 1px solid rgba(26, 36, 21, 0.2);
+  width: 100%;
+  text-align: center;
+  padding-bottom: 10px;
+}
+
+.input-container {
+  width: 100%;
+  background-color: #f4edd8;
+  padding: 12px;
+  box-sizing: border-box;
+  margin-bottom: 20px;
+  border: 1px solid rgba(26, 36, 21, 0.1);
+}
+
+.paper-textarea {
+  width: 100%;
+  height: 120px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #2b3a22;
+}
+
+.card-btn-group {
+  display: flex;
+  width: 100%;
+  gap: 15px;
+}
+
+.card-btn {
+  flex: 1;
+  border-radius: 0;
+  font-size: 14px;
+  font-weight: bold;
+  padding: 10px 0;
+  box-shadow: 0 4px 0px 0px #1a2415;
+}
+
+.card-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0px 0px #1a2415;
+}
+
+.btn-save {
+  background-color: #4a5d3f;
+  color: #e8dcc4;
+}
+
+/* --- 悬浮打卡(驻足)按钮重构：复古 8-bit 像素风 --- */
+.check-in-btn {
+  position: fixed !important;
+  bottom: 40px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  background-color: #4a5d3f !important;
+  color: #e8dcc4 !important;
+  padding: 12px 32px !important;
+  border-radius: 0 !important;
+  font-size: 18px !important;
+  font-weight: bold !important;
+  font-family: 'Kaiti', 'STKaiti', 'SimSun', 'STSong', serif !important;
+  letter-spacing: 4px !important;
+  border: none !important;
+  box-shadow: 
+    inset -3px -3px 0 0 #2a3b22,
+    inset 3px 3px 0 0 #637756,
+    0 0 0 3px #1a2415,
+    4px 4px 0 3px rgba(0,0,0,0.4) !important;
+  z-index: 999 !important;
+  display: flex;
+  align-items: center;
+}
+
+.check-in-btn:active {
+  box-shadow: 
+    inset 3px 3px 0 0 rgba(0,0,0,0.4),
+    0 0 0 3px #1a2415,
+    2px 2px 0 3px rgba(0,0,0,0.4) !important;
+  transform: translateX(-50%) translate(2px, 2px) !important;
+}
+
+/* 如果有图标，稍微调整下间距 */
+.btn-icon { 
+  margin-right: 8px; 
+  font-size: 18px; 
+}
+
+/* --- 驻足纪略 (旧志档案) 弹窗专属样式 --- */
+.archive-modal {
+  background-color: #e8dcc4 !important;
+  box-shadow:
+    inset -4px -4px 0px 0px rgba(0,0,0,0.15),
+    inset 4px 4px 0px 0px rgba(255,255,255,0.6),
+    0 0 0 4px #1a2415 !important;
+  border-radius: 0 !important;
+}
+
+/* 搁笔 (取消) 按钮：轻盈留白 */
+.btn-cancel-archive {
+  width: 45%;
+  background-color: transparent !important;
+  color: #8b7d6b !important;
+  box-shadow: 0 0 0 2px #8b7d6b !important;
+}
+
+.btn-cancel-archive:active {
+  background-color: rgba(139, 125, 107, 0.1) !important;
+  transform: translate(2px, 2px);
+}
+
+/* --- 卷首语弹窗专属样式 --- */
+.preface-modal {
+  background-color: #e8dcc4 !important;
+  box-shadow: 
+    inset -4px -4px 0px 0px rgba(0,0,0,0.15), 
+    inset 4px 4px 0px 0px rgba(255,255,255,0.6), 
+    0 0 0 4px #1a2415 !important;
+  border-radius: 0 !important;
+  padding: 30px 20px;
+}
+
+.preface-title {
+  font-size: 18px;
+  color: #1a2415;
+  text-align: center;
+  margin-bottom: 25px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  border-bottom: 2px dashed #8b7d6b;
+  padding-bottom: 15px;
+  /* 增加古典衬线字体栈 */
+  font-family: 'Kaiti', 'STKaiti', 'SimSun', 'STSong', serif;
+}
+
+/* --- 续缘按钮重构：复古 8-bit 古铜木色 --- */
+.reconnect-btn {
+  position: fixed;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: #8c6d53;
+  color: #e8dcc4;
+  padding: 10px 26px;
+  border-radius: 0;
+  font-size: 16px;
+  font-weight: bold;
+  font-family: 'Kaiti', 'STKaiti', 'SimSun', 'STSong', serif;
+  box-shadow:
+    inset -3px -3px 0px 0px rgba(0,0,0,0.3),
+    inset 3px 3px 0px 0px rgba(255,255,255,0.2),
+    0 0 0 4px #1a2415;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  transition: opacity 0.3s ease;
+}
+
+.reconnect-btn:active {
+  box-shadow: 
+    inset 3px 3px 0px 0px rgba(0,0,0,0.4),
+    0 0 0 4px #1a2415;
+  transform: translateX(-50%) translateY(2px);
+}
+
+.preface-content {
+  font-size: 15px;
+  color: #2b3a22; 
+  line-height: 2.2; 
+  letter-spacing: 1.5px;
+  text-align: center; /* 核心修改：改为居中对齐 */
+  /* 增加古典衬线字体栈 */
+  font-family: 'Kaiti', 'STKaiti', 'SimSun', 'STSong', serif;
+}
+
+/* --- 续缘按钮重构：复古 8-bit 古铜木色 --- */
+.reconnect-btn {
+  position: fixed;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: #8c6d53;
+  color: #e8dcc4;
+  padding: 10px 26px;
+  border-radius: 0;
+  font-size: 16px;
+  font-weight: bold;
+  font-family: 'Kaiti', 'STKaiti', 'SimSun', 'STSong', serif;
+  box-shadow:
+    inset -3px -3px 0px 0px rgba(0,0,0,0.3),
+    inset 3px 3px 0px 0px rgba(255,255,255,0.2),
+    0 0 0 4px #1a2415;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  transition: opacity 0.3s ease;
+}
+
+.reconnect-btn:active {
+  box-shadow: 
+    inset 3px 3px 0px 0px rgba(0,0,0,0.4),
+    0 0 0 4px #1a2415;
+  transform: translateX(-50%) translateY(2px);
+}
+
+.preface-content text {
+  display: block;
+  margin-bottom: 10px;
+}

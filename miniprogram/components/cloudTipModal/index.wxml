@@ -1,10 +1,108 @@
-<!--miniprogram/components/cloudTipModal/index.wxml-->
-<!--  wx:if="{{showUploadTip}}" -->
-<view class="install_tip" wx:if="{{showTip}}">
-  <view class="install_tip_back"></view>
-  <view class="install_tip_detail">
-    <image class="install_tip_close" bind:tap="onClose" src="../../images/icons/close.png"/>
-    <view class="install_tip_detail_title">{{title}}</view>
-    <view class="install_tip_detail_tip">{{content}}</view>
+<view class="container">
+  <movable-area scale-area class="map-area">
+    <view class="check-in-btn" bindtap="onCheckInBtnClick">
+    <text class="btn-icon">📍</text> 在此处打卡
   </view>
+
+  <view class="overlay" wx:if="{{showAddModal}}">
+    <view class="modal-box">
+      <view class="modal-title">新增实地数字档案</view>
+      
+      <radio-group class="radio-group" bindchange="onTypeChange">
+        <label><radio value="tree" checked="{{newMarker.type === 'tree'}}"/> 古树 🌳</label>
+        <label><radio value="god" checked="{{newMarker.type === 'god'}}"/> 土地神 ⛩️</label>
+      </radio-group>
+
+      <view class="upload-box" bindtap="onChoosePhoto">
+        <image wx:if="{{newMarker.tempPhotoPath}}" src="{{newMarker.tempPhotoPath}}" mode="aspectFill"></image>
+        <view wx:else class="upload-placeholder">📸 点击拍摄保护牌</view>
+      </view>
+
+      <input class="input-field" placeholder="请输入保护编码" bindinput="onCodeInput" value="{{newMarker.code}}" />
+      <textarea class="textarea-field" placeholder="记录当下的情绪或留言..." bindinput="onMessageInput" value="{{newMarker.message}}"></textarea>
+      <view class="append-section">
+        <textarea class="pixel-textarea" placeholder="在此续写你的结缘留言..." bindinput="onAppendMessageInput" value="{{appendMessage}}"></textarea>
+        <button class="pixel-btn submit-append-btn" bindtap="submitAppendMessage" loading="{{isAppending}}">追加结缘</button>
+      </view>
+
+      <view class="btn-group">
+        <button class="btn-cancel" bindtap="closeAddModal">取消</button>
+        <button class="btn-submit" bindtap="submitNewMarker" loading="{{isSubmitting}}">就地归档</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="overlay" wx:if="{{showDetailModal}}">
+    <view class="modal-box">
+      <view class="modal-title">{{currentDetail.type === 'tree' ? '🌳 古树' : '⛩️ 土地神'}} 档案</view>
+      
+      <image class="detail-photo" src="{{currentDetail.photoUrl}}" mode="aspectFill" bindtap="previewImage" data-url="{{currentDetail.photoUrl}}"></image>
+      
+      <view class="detail-info">
+        <text class="info-label">保护编码：</text>
+        <text class="info-value">{{currentDetail.code || '暂无'}}</text>
+      </view>
+      <view class="detail-info">
+        <text class="info-label">实地留言：</text>
+        <text class="info-value">{{currentDetail.message || '记录者默默打卡，未留只言片语。'}}</text>
+      </view>
+
+      <view class="btn-group">
+        <button class="btn-cancel" bindtap="closeDetailModal" style="width: 100%;">关闭并继续探索</button>
+      </view>
+    </view>
+  </view>
+    <movable-view 
+      class="map-view" 
+      direction="all" 
+      out-of-bounds="false" 
+      inertia="true"
+      scale="true" 
+      scale-min="{{minScale}}" 
+      scale-max="{{maxScale}}" 
+      scale-value="{{scaleValue}}"
+      x="{{mapX}}" 
+      y="{{mapY}}" 
+      bindscale="onScale"
+      bindchange="onChange"
+      style="width: {{imgWidth}}px; height: {{imgHeight}}px;"
+    ><view 
+        wx:for="{{markerList}}" 
+        wx:key="_id"
+        class="custom-marker"
+        style="left: {{item.mapX}}px; top: {{item.mapY}}px; transform: translate(-50%, -100%) scale({{1 / currentScale}});"
+        bindtap="onMarkerClick"
+        data-marker="{{item}}"
+      >
+        <image class="marker-icon" src="/images/{{item.type === 'tree' ? 'tree' : 'god'}}.png"></image>
+      </view>
+      <image 
+        class="map-image" 
+        src="{{mapUrl}}" 
+        mode="scaleToFill" 
+        bindload="onMapLoad"
+        bindlongpress="onMapLongPress"
+      ></image>
+
+      <view 
+        wx:if="{{isUserInMap}}"
+        class="user-marker" 
+        style="left: {{userMapX}}px; top: {{userMapY}}px; transform: translate(-50%, -50%) scale({{1 / currentScale}});"
+      >
+        <view class="pulse"></view>
+      </view>
+      
+    </movable-view>
+  </movable-area>
 </view>
+<view class="overlay" wx:if="{{showEchoModal}}">
+    <view class="echo-modal-box">
+      <view class="echo-title">📜 来自前人的结缘回音</view>
+      <view class="echo-content">
+        "{{echoMessage}}"
+      </view>
+      <view class="echo-btn-group">
+        <button class="pixel-btn" bindtap="closeEchoModal">收下回音</button>
+      </view>
+    </view>
+  </view>
